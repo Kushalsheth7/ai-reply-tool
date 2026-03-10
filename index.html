@@ -1,242 +1,800 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>AI Reply Tool</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
   <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: #2a2a38;
+      --accent: #00e5a0;
+      --accent2: #0066ff;
+      --warn: #ff6b35;
+      --text: #e8e8f0;
+      --muted: #6b6b85;
+      --success: #00c87a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
     body {
-      font-family: sans-serif;
-      background: #0a0a0f;
-      color: #e8e8f0;
-      max-width: 600px;
-      margin: 40px auto;
-      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    .card {
-      background: #111118;
-      padding: 20px;
-      border: 1px solid #2a2a38;
-      border-radius: 8px;
-      margin-bottom: 20px;
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
     }
 
-    h1 {
-      font-size: 24px;
-      margin-bottom: 5px;
-      color: #00e5a0;
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
     }
 
-    .subtitle {
-      color: #6b6b85;
-      font-size: 14px;
-      margin-bottom: 20px;
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 48px;
+      animation: fadeDown 0.5s ease both;
     }
 
-    input[type="text"],
-    textarea {
-      width: 100%;
-      padding: 10px;
-      margin: 10px 0;
-      background: #1a1a24;
-      color: #e8e8f0;
-      border: 1px solid #2a2a38;
-      border-radius: 4px;
-      box-sizing: border-box;
+    .logo {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
     }
 
-    textarea {
-      height: 150px;
-      resize: vertical;
+    .header-text h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
     }
 
-    button {
-      background: #00e5a0;
+    .header-text p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Lead ID Input Section */
+    .input-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.5s ease 0.1s both;
+    }
+
+    .section-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--muted);
+    }
+
+    .btn-generate {
+      background: var(--accent);
       color: #000;
       border: none;
-      padding: 10px 20px;
-      border-radius: 4px;
-      font-weight: bold;
+      border-radius: 10px;
+      padding: 14px 24px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    button:hover {
+    .btn-generate:hover {
       background: #00ffb3;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(0,229,160,0.3);
     }
 
-    button:disabled {
+    .btn-generate:active { transform: translateY(0); }
+    .btn-generate:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
     }
 
-    .btn-secondary {
-      background: transparent;
-      color: #6b6b85;
-      border: 1px solid #2a2a38;
-    }
-
-    .btn-secondary:hover {
-      color: #ff6b35;
-      border-color: #ff6b35;
-      background: transparent;
-    }
-
-    .hidden {
+    /* Loading State */
+    .loading {
       display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 0 4px;
+      color: var(--muted);
+      font-size: 12px;
     }
 
-    .alert {
-      padding: 10px;
-      border-radius: 4px;
-      margin-bottom: 10px;
-      border: 1px solid;
+    .loading.visible { display: flex; }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
     }
 
-    .success {
-      background: rgba(0, 200, 122, 0.1);
-      color: #00c87a;
-      border-color: #00c87a;
+    .loading-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
-    .error {
-      background: rgba(255, 107, 53, 0.1);
-      color: #ff6b35;
-      border-color: #ff6b35;
+    .loading-step {
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0;
+      transform: translateX(-8px);
+      transition: all 0.3s;
+    }
+
+    .loading-step.active {
+      color: var(--accent);
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .loading-step.done {
+      color: var(--success);
+      opacity: 0.7;
+      transform: translateX(0);
+    }
+
+    /* Lead Info Card */
+    .lead-card {
+      display: none;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .lead-card.visible {
+      display: flex;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .lead-avatar {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .lead-info { flex: 1; }
+
+    .lead-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .lead-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .lead-badges {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
     }
 
     .badge {
+      font-size: 10px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-stage { background: rgba(0,102,255,0.15); color: #6699ff; border: 1px solid rgba(0,102,255,0.2); }
+    .badge-score { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+    .badge-value { background: rgba(255,107,53,0.1); color: var(--warn); border: 1px solid rgba(255,107,53,0.2); }
+
+    /* Draft Section */
+    .draft-section {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .draft-section.visible {
+      display: block;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .draft-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .ai-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0,229,160,0.1);
+      border: 1px solid rgba(0,229,160,0.2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 10px;
+      color: var(--accent);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .ai-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    .field-group {
+      margin-bottom: 20px;
+    }
+
+    .field-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .field-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(0,102,255,0.1);
+    }
+
+    textarea.field-input {
+      min-height: 180px;
+      line-height: 1.7;
+    }
+
+    .char-count {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 6px;
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn-send {
+      flex: 1;
+      background: linear-gradient(135deg, var(--accent2), #0044cc);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 16px 24px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-send:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(0,102,255,0.4);
+    }
+
+    .btn-send:active { transform: translateY(0); }
+
+    .btn-send:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-discard {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-discard:hover {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    /* Success State */
+    .success-banner {
+      display: none;
+      background: rgba(0,200,122,0.1);
+      border: 1px solid rgba(0,200,122,0.3);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .success-banner.visible {
+      display: flex;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .success-icon {
+      width: 36px;
+      height: 36px;
+      background: rgba(0,200,122,0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .success-text h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .success-text p {
       font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 4px;
-      margin-right: 5px;
-      background: #1a1a24;
-      border: 1px solid #2a2a38;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Error Banner */
+    .error-banner {
+      display: none;
+      background: rgba(255,107,53,0.08);
+      border: 1px solid rgba(255,107,53,0.25);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--warn);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .error-banner.visible { display: flex; }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .input-row { flex-direction: column; }
+      .action-row { flex-direction: column; }
+      .lead-card { flex-direction: column; align-items: flex-start; }
     }
   </style>
 </head>
-
 <body>
+<div class="container">
 
-  <h1>✦ AI Reply Tool</h1>
-  <div class="subtitle">SALES CRM — POWERED BY GROQ + LLAMA 3.3</div>
-
-  <div id="msgBox" class="alert hidden"></div>
-
-  <!-- Step 1: Input -->
-  <div class="card" id="step1">
-    <h3>Step 1 — Enter Lead ID</h3>
-    <input type="text" id="leadId" placeholder="Paste Airtable Record ID..." />
-    <button id="btnGenerate" onclick="generate()">⚡ Generate Draft</button>
-  </div>
-
-  <!-- Lead Info -->
-  <div class="card hidden" id="leadCard">
-    <h3 id="leadName">-</h3>
-    <p id="leadEmail" style="color: #6b6b85; margin: 5px 0 15px;">-</p>
-    <span class="badge">● Active</span>
-    <span class="badge">✦ AI Scored</span>
-    <span class="badge">💼 Lead</span>
-  </div>
-
-  <!-- Step 2: Editor -->
-  <div class="card hidden" id="step2">
-    <h3>Step 2 — Review & Edit</h3>
-
-    <label>To:</label>
-    <input type="text" id="draftTo" readonly />
-
-    <label>Subject:</label>
-    <input type="text" id="draftSubject" />
-
-    <label>Message:</label>
-    <textarea id="draftBody"></textarea>
-
-    <div style="margin-top: 10px;">
-      <button id="btnSend" onclick="send()">📨 Send Email</button>
-      <button class="btn-secondary" onclick="reset()" style="margin-left: 10px;">✕ Discard</button>
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">✦</div>
+    <div class="header-text">
+      <h1>AI Reply Tool</h1>
+      <p>SALES CRM — POWERED BY GROQ + LLAMA 3.3</p>
     </div>
   </div>
 
-  <script>
-    const API = 'http://localhost:5678/webhook';
-    let currentLead = '';
+  <!-- Success Banner -->
+  <div class="success-banner" id="successBanner">
+    <div class="success-icon">✓</div>
+    <div class="success-text">
+      <h3>Email Sent Successfully</h3>
+      <p id="successMsg">The reply has been sent and logged to your CRM.</p>
+    </div>
+  </div>
 
-    function showMsg(msg, isError = false) {
-      const box = document.getElementById('msgBox');
-      box.textContent = msg;
-      box.className = `alert ${isError ? 'error' : 'success'}`;
+  <!-- Lead ID Input -->
+  <div class="input-section">
+    <div class="section-label">Step 1 — Enter Lead</div>
+    <div class="input-row">
+      <input type="text" id="leadIdInput" placeholder="Paste Airtable Record ID (rec...)" />
+      <button class="btn-generate" id="generateBtn" onclick="generateDraft()">
+        <span id="generateBtnText">⚡ Generate</span>
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loadingState">
+      <div class="spinner"></div>
+      <div class="loading-steps">
+        <div class="loading-step" id="step1">Fetching lead from Airtable...</div>
+        <div class="loading-step" id="step2">Reading message history...</div>
+        <div class="loading-step" id="step3">AI drafting reply...</div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="error-banner" id="generateError">
+      <span>⚠</span>
+      <span id="generateErrorMsg">Could not generate draft. Check Lead ID and try again.</span>
+    </div>
+
+    <!-- Lead Card -->
+    <div class="lead-card" id="leadCard">
+      <div class="lead-avatar" id="leadAvatar">?</div>
+      <div class="lead-info">
+        <div class="lead-name" id="leadName">—</div>
+        <div class="lead-meta" id="leadEmail">—</div>
+        <div class="lead-badges">
+          <span class="badge badge-stage" id="leadStage">—</span>
+          <span class="badge badge-score" id="leadScore">—</span>
+          <span class="badge badge-value" id="leadValue">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Draft Editor -->
+  <div class="draft-section" id="draftSection">
+    <div class="draft-header">
+      <div class="section-label" style="margin:0">Step 2 — Review & Edit Draft</div>
+      <div class="ai-badge">
+        <div class="ai-dot"></div>
+        AI GENERATED
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">To</div>
+      <input type="text" class="field-input" id="toEmail" readonly />
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">Subject</div>
+      <input type="text" class="field-input" id="emailSubject" />
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">Message Body — edit freely before sending</div>
+      <textarea class="field-input" id="emailBody" oninput="updateCharCount()"></textarea>
+      <div class="char-count"><span id="charCount">0</span> characters</div>
+    </div>
+
+    <!-- Send Error -->
+    <div class="error-banner" id="sendError">
+      <span>⚠</span>
+      <span id="sendErrorMsg">Failed to send email. Please try again.</span>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-send" id="sendBtn" onclick="sendEmail()">
+        <span id="sendBtnText">📨 Send Email</span>
+      </button>
+      <button class="btn-discard" onclick="discardDraft()">✕ Discard</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ─── CONFIG ───────────────────────────────────────────────
+  const N8N_BASE = 'http://localhost:5678';
+  const GENERATE_URL = N8N_BASE + '/webhook/generate-draft';
+  const SEND_URL = N8N_BASE + '/webhook/send-email';
+  // ──────────────────────────────────────────────────────────
+
+  let currentLeadId = '';
+
+  async function generateDraft() {
+    const leadId = document.getElementById('leadIdInput').value.trim();
+    if (!leadId) {
+      showError('generateError', 'generateErrorMsg', 'Please enter a Lead ID first.');
+      return;
     }
 
-    function toggle(id, show) {
-      document.getElementById(id).classList.toggle('hidden', !show);
+    // Reset UI
+    hideElement('generateError');
+    hideElement('draftSection');
+    hideElement('successBanner');
+    hideElement('leadCard');
+    setGenerateLoading(true);
+    animateLoadingSteps();
+
+    try {
+      const res = await fetch(GENERATE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({ lead_id: leadId })
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      console.log('API Response:', JSON.stringify(data));
+      if (!data.body && !data.subject) throw new Error('Invalid response from AI');
+
+      currentLeadId = data.lead_id || leadId;
+
+      // Populate lead card
+      const name = data.to_name || 'Unknown';
+      document.getElementById('leadName').textContent = name;
+      document.getElementById('leadEmail').textContent = data.to_email || '';
+      document.getElementById('leadAvatar').textContent = name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase();
+      document.getElementById('leadStage').textContent = '● Active';
+      document.getElementById('leadScore').textContent = '✦ AI Scored';
+      document.getElementById('leadValue').textContent = '💼 Lead';
+      showElement('leadCard');
+
+      // Populate draft
+      document.getElementById('toEmail').value = data.to_email || '';
+      document.getElementById('emailSubject').value = data.subject || '';
+      document.getElementById('emailBody').value = data.body || '';
+      updateCharCount();
+
+      showElement('draftSection');
+
+    } catch (err) {
+      showError('generateError', 'generateErrorMsg', `Error: ${err.message}. Make sure ngrok and n8n are running.`);
+    } finally {
+      setGenerateLoading(false);
+    }
+  }
+
+  async function sendEmail() {
+    const subject = document.getElementById('emailSubject').value.trim();
+    const body = document.getElementById('emailBody').value.trim();
+    const toEmail = document.getElementById('toEmail').value.trim();
+
+    if (!subject || !body) {
+      showError('sendError', 'sendErrorMsg', 'Subject and body cannot be empty.');
+      return;
     }
 
-    async function generate() {
-      const leadId = document.getElementById('leadId').value.trim();
-      if (!leadId) return showMsg('Please enter a Lead ID', true);
+    hideElement('sendError');
+    setSendLoading(true);
 
-      const btn = document.getElementById('btnGenerate');
-      btn.disabled = true; btn.textContent = 'Generating...';
-      document.getElementById('msgBox').classList.add('hidden');
+    try {
+      const res = await fetch(SEND_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({
+          lead_id: currentLeadId,
+          to_email: toEmail,
+          subject: subject,
+          body: body
+        })
+      });
 
-      try {
-        const res = await fetch(`${API}/generate-draft`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
-          body: JSON.stringify({ lead_id: leadId })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        const data = await res.json();
-        currentLead = data.lead_id || leadId;
+      // Success
+      document.getElementById('successMsg').textContent = `Email sent to ${toEmail} and logged to CRM.`;
+      showElement('successBanner');
+      hideElement('draftSection');
+      hideElement('leadCard');
+      document.getElementById('leadIdInput').value = '';
 
-        document.getElementById('leadName').textContent = data.to_name || 'Unknown';
-        document.getElementById('leadEmail').textContent = data.to_email || 'No email';
-        document.getElementById('draftTo').value = data.to_email || '';
-        document.getElementById('draftSubject').value = data.subject || '';
-        document.getElementById('draftBody').value = data.body || '';
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        toggle('leadCard', true); toggle('step2', true);
-      } catch (err) {
-        showMsg('Generate Error: ' + err.message, true);
-      } finally {
-        btn.disabled = false; btn.textContent = '⚡ Generate Draft';
-      }
+    } catch (err) {
+      showError('sendError', 'sendErrorMsg', `Failed to send: ${err.message}`);
+    } finally {
+      setSendLoading(false);
     }
+  }
 
-    async function send() {
-      const btn = document.getElementById('btnSend');
-      btn.disabled = true; btn.textContent = 'Sending...';
+  function discardDraft() {
+    hideElement('draftSection');
+    hideElement('leadCard');
+    hideElement('generateError');
+    document.getElementById('leadIdInput').value = '';
+    currentLeadId = '';
+  }
 
-      try {
-        const res = await fetch(`${API}/send-email`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
-          body: JSON.stringify({
-            lead_id: currentLead,
-            to_email: document.getElementById('draftTo').value,
-            subject: document.getElementById('draftSubject').value,
-            body: document.getElementById('draftBody').value
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  function updateCharCount() {
+    const body = document.getElementById('emailBody').value;
+    document.getElementById('charCount').textContent = body.length;
+  }
 
-        showMsg('Email sent successfully!');
-        reset();
-      } catch (err) {
-        showMsg('Send Error: ' + err.message, true);
-      } finally {
-        btn.disabled = false; btn.textContent = '📨 Send Email';
-      }
+  // Loading animations
+  function setGenerateLoading(on) {
+    const btn = document.getElementById('generateBtn');
+    const text = document.getElementById('generateBtnText');
+    const loading = document.getElementById('loadingState');
+    btn.disabled = on;
+    text.textContent = on ? 'Generating...' : '⚡ Generate';
+    loading.classList.toggle('visible', on);
+    if (!on) {
+      ['step1','step2','step3'].forEach(s => {
+        document.getElementById(s).className = 'loading-step';
+      });
     }
+  }
 
-    function reset() {
-      document.getElementById('leadId').value = '';
-      currentLead = '';
-      toggle('leadCard', false); toggle('step2', false);
+  function animateLoadingSteps() {
+    const steps = ['step1','step2','step3'];
+    steps.forEach((id, i) => {
+      setTimeout(() => {
+        if (i > 0) document.getElementById(steps[i-1]).className = 'loading-step done';
+        document.getElementById(id).className = 'loading-step active';
+      }, i * 1200);
+    });
+  }
+
+  function setSendLoading(on) {
+    const btn = document.getElementById('sendBtn');
+    const text = document.getElementById('sendBtnText');
+    btn.disabled = on;
+    text.textContent = on ? 'Sending...' : '📨 Send Email';
+  }
+
+  function showElement(id) { document.getElementById(id).classList.add('visible'); }
+  function hideElement(id) { document.getElementById(id).classList.remove('visible'); }
+  function showError(bannerId, msgId, msg) {
+    document.getElementById(msgId).textContent = msg;
+    showElement(bannerId);
+  }
+
+  // Allow Enter key on input
+  document.getElementById('leadIdInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') generateDraft();
+  });
+
+  // Auto-fill lead ID from URL and generate
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const leadId = params.get('id');
+    if (leadId) {
+      document.getElementById('leadIdInput').value = leadId;
+      generateDraft();
     }
-  </script>
+  });
+</script>
 </body>
-
 </html>
