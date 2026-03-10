@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>AI Reply Tool</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #0a0a0f;
+      color: #e8e8f0;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: #111118;
+      padding: 20px;
+      border: 1px solid #2a2a38;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 5px;
+      color: #00e5a0;
+    }
+
+    .subtitle {
+      color: #6b6b85;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      background: #1a1a24;
+      color: #e8e8f0;
+      border: 1px solid #2a2a38;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+
+    textarea {
+      height: 150px;
+      resize: vertical;
+    }
+
+    button {
+      background: #00e5a0;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #00ffb3;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: #6b6b85;
+      border: 1px solid #2a2a38;
+    }
+
+    .btn-secondary:hover {
+      color: #ff6b35;
+      border-color: #ff6b35;
+      background: transparent;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .alert {
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      border: 1px solid;
+    }
+
+    .success {
+      background: rgba(0, 200, 122, 0.1);
+      color: #00c87a;
+      border-color: #00c87a;
+    }
+
+    .error {
+      background: rgba(255, 107, 53, 0.1);
+      color: #ff6b35;
+      border-color: #ff6b35;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-right: 5px;
+      background: #1a1a24;
+      border: 1px solid #2a2a38;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>✦ AI Reply Tool</h1>
+  <div class="subtitle">SALES CRM — POWERED BY GROQ + LLAMA 3.3</div>
+
+  <div id="msgBox" class="alert hidden"></div>
+
+  <!-- Step 1: Input -->
+  <div class="card" id="step1">
+    <h3>Step 1 — Enter Lead ID</h3>
+    <input type="text" id="leadId" placeholder="Paste Airtable Record ID..." />
+    <button id="btnGenerate" onclick="generate()">⚡ Generate Draft</button>
+  </div>
+
+  <!-- Lead Info -->
+  <div class="card hidden" id="leadCard">
+    <h3 id="leadName">-</h3>
+    <p id="leadEmail" style="color: #6b6b85; margin: 5px 0 15px;">-</p>
+    <span class="badge">● Active</span>
+    <span class="badge">✦ AI Scored</span>
+    <span class="badge">💼 Lead</span>
+  </div>
+
+  <!-- Step 2: Editor -->
+  <div class="card hidden" id="step2">
+    <h3>Step 2 — Review & Edit</h3>
+
+    <label>To:</label>
+    <input type="text" id="draftTo" readonly />
+
+    <label>Subject:</label>
+    <input type="text" id="draftSubject" />
+
+    <label>Message:</label>
+    <textarea id="draftBody"></textarea>
+
+    <div style="margin-top: 10px;">
+      <button id="btnSend" onclick="send()">📨 Send Email</button>
+      <button class="btn-secondary" onclick="reset()" style="margin-left: 10px;">✕ Discard</button>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5678/webhook';
+    let currentLead = '';
+
+    function showMsg(msg, isError = false) {
+      const box = document.getElementById('msgBox');
+      box.textContent = msg;
+      box.className = `alert ${isError ? 'error' : 'success'}`;
+    }
+
+    function toggle(id, show) {
+      document.getElementById(id).classList.toggle('hidden', !show);
+    }
+
+    async function generate() {
+      const leadId = document.getElementById('leadId').value.trim();
+      if (!leadId) return showMsg('Please enter a Lead ID', true);
+
+      const btn = document.getElementById('btnGenerate');
+      btn.disabled = true; btn.textContent = 'Generating...';
+      document.getElementById('msgBox').classList.add('hidden');
+
+      try {
+        const res = await fetch(`${API}/generate-draft`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({ lead_id: leadId })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        currentLead = data.lead_id || leadId;
+
+        document.getElementById('leadName').textContent = data.to_name || 'Unknown';
+        document.getElementById('leadEmail').textContent = data.to_email || 'No email';
+        document.getElementById('draftTo').value = data.to_email || '';
+        document.getElementById('draftSubject').value = data.subject || '';
+        document.getElementById('draftBody').value = data.body || '';
+
+        toggle('leadCard', true); toggle('step2', true);
+      } catch (err) {
+        showMsg('Generate Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = '⚡ Generate Draft';
+      }
+    }
+
+    async function send() {
+      const btn = document.getElementById('btnSend');
+      btn.disabled = true; btn.textContent = 'Sending...';
+
+      try {
+        const res = await fetch(`${API}/send-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({
+            lead_id: currentLead,
+            to_email: document.getElementById('draftTo').value,
+            subject: document.getElementById('draftSubject').value,
+            body: document.getElementById('draftBody').value
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        showMsg('Email sent successfully!');
+        reset();
+      } catch (err) {
+        showMsg('Send Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = '📨 Send Email';
+      }
+    }
+
+    function reset() {
+      document.getElementById('leadId').value = '';
+      currentLead = '';
+      toggle('leadCard', false); toggle('step2', false);
+    }
+  </script>
+</body>
+
+</html>
